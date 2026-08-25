@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InRide - Public Service Agency</title>
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --bg-yellow: #fde047;
+            --bg-card: #ffffff;
+            --primary-dark: #1e293b;
+            --accent-orange: #f59e0b;
+            --accent-blue: #3b82f6;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-yellow); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 30px; }
+
+        /* Top Bar */
+        .top-bar { background: #ffffff; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .brand-box { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .brand-box img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .brand-title h2 { font-size: 18px; color: var(--text-main); font-weight: bold; }
+        .brand-title p { font-size: 11px; color: var(--text-muted); }
+
+        /* Switch Buttons */
+        .switch-tabs { display: flex; background: #e2e8f0; padding: 3px; border-radius: 20px; }
+        .switch-btn { background: transparent; border: none; padding: 6px 16px; border-radius: 18px; font-size: 13px; font-weight: bold; cursor: pointer; color: var(--text-muted); }
+        .switch-btn.active { background: var(--accent-orange); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        /* Marquee Ticker */
+        .ticker { background: #fef08a; color: #854d0e; font-size: 12px; font-weight: 600; padding: 6px 10px; text-align: center; border-bottom: 1px solid #fde047; }
+
+        .container { padding: 15px; max-width: 600px; margin: 0 auto; width: 100%; }
+
+        /* Hero Banner with Speedometer */
+        .hero-banner { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-radius: 15px; padding: 15px; color: white; display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .speedometer { width: 75px; height: 75px; background: #facc15; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #713f12; font-weight: bold; border: 3px solid #fef08a; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+        .speedometer span:first-child { font-size: 22px; line-height: 1; }
+        .speedometer span:last-child { font-size: 10px; text-transform: uppercase; }
+
+        /* Map Section */
+        .map-card { background: var(--bg-card); border-radius: 15px; padding: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        .map-header-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; font-weight: bold; }
+        .gps-badge { background: #0f172a; color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px; }
+        #map { width: 100%; height: 220px; border-radius: 10px; margin-bottom: 12px; }
+        
+        .map-btn-group { display: flex; gap: 10px; }
+        .map-btn { flex: 1; background: var(--accent-orange); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer; text-align: center; }
+        .map-btn:last-child { background: var(--primary-dark); }
+
+        /* Info Box */
+        .info-box { background: var(--bg-card); border-radius: 12px; padding: 12px 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .info-text p { font-size: 13px; font-weight: bold; color: var(--primary-dark); }
+        .info-text p:last-child { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+        .mic-btn { background: #fef08a; border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+
+        /* Tip Box */
+        .tip-card { background: var(--bg-card); border-radius: 12px; padding: 12px 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .tip-card h4 { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+        .tip-input-group { display: flex; gap: 10px; }
+        .tip-input-group input { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
+        .tip-submit { background: var(--accent-orange); color: white; border: none; padding: 0 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        /* Category Grid */
+        .section-title { font-size: 14px; font-weight: bold; color: var(--primary-dark); margin-bottom: 10px; text-transform: uppercase; }
+        .category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .cat-card { background: var(--bg-card); border-radius: 12px; padding: 12px 8px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.2s; }
+        .cat-card:hover { transform: translateY(-2px); }
+        .cat-card img { width: 45px; height: 45px; object-fit: contain; margin-bottom: 5px; }
+        .cat-card h5 { font-size: 13px; color: var(--primary-dark); margin-bottom: 2px; }
+        .cat-card p { font-size: 11px; color: var(--text-muted); }
+        .cat-card span { display: block; font-size: 11px; color: var(--accent-orange); font-weight: bold; margin-top: 4px; }
+
+        /* Admin Hidden Panel */
+        #admin-panel { display: none; background: white; border: 2px solid var(--accent-orange); padding: 20px; border-radius: 12px; margin-top: 20px; }
+        #admin-panel input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div class="brand-box" onclick="handleAdminTrigger()">
+            <img id="header-logo" src="https://i.ibb.co/30Z0Z0Z/placeholder.png" alt="Logo">
+            <div class="brand-title">
+                <h2 id="company-name">InRide</h2>
+                <p>Public Service Agency • Jayanta</p>
+            </div>
+        </div>
+        <div class="switch-tabs">
+            <button class="switch-btn active" onclick="switchTab(this)">Customer</button>
+            <button class="switch-btn" onclick="switchTab(this)">Partner</button>
+        </div>
+    </div>
+
+    <!-- Ticker -->
+    <div class="ticker">
+        InRide - Public Service Agency (West Bengal, Kolkata)! Rides & E-Commerce Active.
+    </div>
+
+    <div class="container">
+        
+        <!-- Hero Speedometer & Info -->
+        <div class="hero-banner">
+            <div>
+                <h3 style="font-size: 15px; margin-bottom: 3px;">Public Service Agency</h3>
+                <p style="font-size: 12px; opacity: 0.9;">Dev: Jayanta Kirtania (Kolkata)</p>
+                <p style="font-size: 11px; opacity: 0.8; margin-top: 4px;">Rides, E-Commerce & Emergency Services.</p>
+            </div>
+            <div class="speedometer">
+                <span>0</span>
+                <span>km/h</span>
+            </div>
+        </div>
+
+        <!-- Map Section -->
+        <div class="map-card">
+            <div class="map-header-tools">
+                <span>📍 Tap Map to Set Pickup / Drop</span>
+                <span class="gps-badge">GPS Active</span>
+            </div>
+            <div id="map"></div>
+            <div class="map-btn-group">
+                <button class="map-btn" onclick="alert('Pickup Location Set via GPS')">Set Pickup Location</button>
+                <button class="map-btn" onclick="alert('Drop Location Selected')">Set Drop Location</button>
+            </div>
+        </div>
+
+        <!-- Location Status Box -->
+        <div class="info-box">
+            <div class="info-text">
+                <p style="color: var(--accent-blue);">Pickup: Current GPS Location</p>
+                <p>Drop Location: Tap map to select</p>
+            </div>
+            <button class="mic-btn" onclick="alert('Voice Assistant Activated')">🎙️</button>
+        </div>
+
+        <!-- Tip Box -->
+        <div class="tip-card">
+            <h4>ADD TIP FOR DRIVER (₹10 TO ₹5000)</h4>
+            <div class="tip-input-group">
+                <input type="number" id="tip-val" placeholder="Tip amount (e.g. 50)">
+                <button class="tip-submit" onclick="addTip()">Add Tip</button>
+            </div>
+        </div>
+
+        <!-- Categories Grid -->
+        <div class="section-title">Select Service Category (Rides & E-Commerce)</div>
+        <div class="category-grid">
+            <div class="cat-card">
+                <img src="https://cdn-icons-png.flaticon.com/512/2965/2965567.png" alt="Bike">
+                <h5>Bike</h5>
+                <p>1 Passenger</p>
+                <span>₹32 (3km+₹2)</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://cdn-icons-png.flaticon.com/512/3448/3448339.png" alt="Scooty">
+                <h5>Batt. Bike</h5>
+                <p>1 Passenger</p>
+                <span>₹22 (3km+₹2)</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://cdn-icons-png.flaticon.com/512/1048/1048318.png" alt="Toto">
+                <h5>Toto</h5>
+                <p>2 Passengers</p>
+                <span>₹22 (3km+₹2)</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://cdn-icons-png.flaticon.com/512/1532/1532556.png" alt="Auto">
+                <h5>Auto</h5>
+                <p>3 Passengers</p>
+                <span>₹49 (3km+₹2)</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png" alt="Car">
+                <h5>Four Wheeler</h5>
+                <p>4 Passengers</p>
+                <span>₹89 (3km+₹2)</span>
+            </div>
+            <div class="cat-card">
+                <img src="https://cdn-icons-png.flaticon.com/512/2554/2554988.png" alt="E-Commerce">
+                <h5>E-Commerce</h5>
+                <p>Store & Delivery</p>
+                <span>Zero Comm.</span>
+            </div>
+        </div>
+
+        <!-- Hidden Admin Panel -->
+        <div id="admin-panel">
+            <h3>Admin Panel Controls</h3>
+            <label>Upload Logo:</label>
+            <input type="file" accept="image/*" onchange="changeLogo(event)">
+            <label>Platform Fee (₹):</label>
+            <input type="number" value="2">
+        </div>
+
+    </div>
+
+    <!-- Leaflet JS & Logic -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Map Init
+        let map = L.map('map').setView([22.5726, 88.3639], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                let lat = pos.coords.latitude;
+                let lon = pos.coords.longitude;
+                map.setView([lat, lon], 15);
+                L.marker([lat, lon]).addTo(map).bindPopup("Pickup Location (GPS)").openPopup();
+            });
+        }
+
+        function switchTab(btn) {
+            document.querySelectorAll('.switch-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        let clickCount = 0;
+        function handleAdminTrigger() {
+            clickCount++;
+            if(clickCount === 5) {
+                let pass = prompt("Enter Admin Password:");
+                if(pass === "787648255") {
+                    document.getElementById('admin-panel').style.display = 'block';
+                    alert("Admin Access Granted!");
+                }
+                clickCount = 0;
+            }
+        }
+
+        function changeLogo(event) {
+            let file = event.target.files[0];
+            if(file) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('header-logo').src = e.target.result;
+                    alert("Logo Updated Successfully!");
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function addTip() {
+            let val = document.getElementById('tip-val').value;
+            if(val) {
+                alert(`Tip of ₹${val} added successfully!`);
+            } else {
+                alert("Please enter a valid tip amount.");
+            }
+        }
+    </script>
+</body>
+</html>
